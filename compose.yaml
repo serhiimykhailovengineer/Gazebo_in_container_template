@@ -1,0 +1,57 @@
+x-common: &common
+  image: local/gazebo-nav2:jazzy
+  pull_policy: never
+  init: true
+  environment: &env
+    GZ_PARTITION: ${GZ_PARTITION:-sim}
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+    RMW_IMPLEMENTATION: rmw_cyclonedds_cpp
+    LIBGL_ALWAYS_SOFTWARE: "1"
+    LP_NUM_THREADS: "4"
+
+services:
+  gazebo:
+    <<: *common
+    build: ./container
+    environment:
+      <<: *env
+      GZ_RELAY: ${MAC_IP:-}
+    command: ["bash", "/opt/sim/gazebo.sh"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/entrypoint.sh", "bash", "-c", "gz service -l | grep -q '/create$$'"]
+      interval: 5s
+      timeout: 8s
+      retries: 24
+
+  ros2:
+    <<: *common
+    depends_on:
+      gazebo:
+        condition: service_healthy
+    volumes:
+      - ./ws:/ws
+    command: ["ros2", "launch", "/opt/sim/robot.launch.py"]
+
+  nav:
+    <<: *common
+    depends_on: [ros2]
+    command:
+      - ros2
+      - launch
+      - nav2_bringup
+      - bringup_launch.py
+      - use_sim_time:=true
+      - map:=/opt/ros/jazzy/share/nav2_bringup/maps/tb3_sandbox.yaml
+      - slam:=${SLAM:-False}
+
+  rviz:
+    <<: *common
+    depends_on: [ros2]
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:6080:6080"
+    environment:
+      <<: *env
+      QT_X11_NO_MITSHM: "1"
+      DESKTOP_RESOLUTION: ${DESKTOP_RESOLUTION:-1600x900}
+    command: ["/usr/local/bin/desktop.sh"]
