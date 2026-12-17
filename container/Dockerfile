@@ -24,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         # Software OpenGL
         mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 \
         # Virtual desktop: X server, window manager, VNC and noVNC
-        xvfb fluxbox x11vnc novnc websockify xterm \
+        xvfb fluxbox wmctrl x11vnc novnc websockify xterm \
     && rm -rf /var/lib/apt/lists/*
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

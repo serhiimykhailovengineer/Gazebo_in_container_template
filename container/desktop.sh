@@ -50,4 +50,11 @@ PIDS+=($!)
 rviz2 -d /opt/ros/jazzy/share/nav2_bringup/rviz/nav2_default_view.rviz \
     --ros-args -p use_sim_time:=true &
 PIDS+=($!)
+# Wait for Fluxbox to manage the main window after RViz restores its saved geometry.
+for _ in {1..150}; do
+    if wmctrl -r ' - RViz' -b add,maximized_vert,maximized_horz 2>/dev/null; then
+        break
+    fi
+    sleep 0.2
+done
 wait -n
